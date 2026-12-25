@@ -21,7 +21,8 @@ import {
   signOut,
   updateProfile
 } from 'firebase/auth';
-import { auth, isFirebaseConfigured } from './firebase';
+import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured } from './firebase';
 
 // QuizWidget — Pre (record answers, no feedback) and Post (show results based on Pre)
 const QuizWidget = ({ questions, mode, onPreSubmit, preAnswers }) => {
@@ -226,6 +227,19 @@ const AppContent = () => {
       setAuthReady(true);
     });
   }, []);
+
+  useEffect(() => {
+    if (!user || !db || !location.pathname) return;
+
+    addDoc(collection(db, 'pageViews'), {
+      uid: user.uid,
+      email: user.email,
+      path: location.pathname,
+      visitedAt: serverTimestamp()
+    }).catch((error) => {
+      console.error('Unable to record page visit:', error);
+    });
+  }, [location.pathname, user]);
 
   // --- Curriculum Data ---
   const modules = [
@@ -958,7 +972,7 @@ const AppContent = () => {
           </section>
 
           <p className="text-center text-sm leading-relaxed text-gray-600 max-w-3xl mx-auto px-4">
-            This website supports the NourishUM research project. Its content is provided for educational purposes and does not replace personalised advice from a qualified healthcare professional.
+            This website supports the NourishUM research project. Authenticated page visits may be recorded for research monitoring. Its content is provided for educational purposes and does not replace personalised advice from a qualified healthcare professional.
           </p>
         </div>
       </div>
